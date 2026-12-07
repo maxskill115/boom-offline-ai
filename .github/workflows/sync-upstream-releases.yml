@@ -16,7 +16,7 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Copy releases and binary assets from upstream
+      - name: Sync release metadata, tags, and changed assets
         env:
           GH_TOKEN: ${{ github.token }}
           UPSTREAM: hoanghanhdevvn/boom-offline-ai
@@ -26,12 +26,16 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/upstream-assets
 
-          gh api --paginate "repos/$UPSTREAM/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name' | while IFS= read -r tag; do
+          gh api --paginate "repos/$UPSTREAM/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name' |
+          while IFS= read -r tag; do
             [ -n "$tag" ] || continue
-            echo "Syncing release: $tag"
+            echo "Checking upstream release: $tag"
 
+            source="$(gh api "repos/$UPSTREAM/releases/tags/$tag")"
+
+            # Ensure the tag exists in the fork. Forks share the upstream commit history.
             if ! gh api "repos/$TARGET/git/ref/tags/$tag" >/dev/null 2>&1; then
-              # Resolve tag to commit. The fork shares the original Git history.
+              sha="$(printf '%s' "$source" | jq -r '.target_commitish')"
               sha="$(gh api "repos/$UPSTREAM/git/ref/tags/$tag" --jq '.object.sha')"
               type="$(gh api "repos/$UPSTREAM/git/ref/tags/$tag" --jq '.object.type')"
               if [ "$type" = "tag" ]; then
@@ -40,26 +44,62 @@ jobs:
               gh api --method POST "repos/$TARGET/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" >/dev/null
             fi
 
-            source="$(gh api "repos/$UPSTREAM/releases/tags/$tag")"
-            if ! gh release view "$tag" --repo "$TARGET" >/dev/null 2>&1; then
-              printf '%s' "$source" | jq -r '.body // ""' > /tmp/upstream-release-notes.md
-              title="$(printf '%s' "$source" | jq -r '.name // ""')"
-              prerelease="$(printf '%s' "$source" | jq -r '.prerelease')"
+            # Create the release if absent; refresh title and notes when it already exists.
+            existing="$(gh api "repos/$TARGET/releases/tags/$tag" 2>/dev/null || true)"
+            title="$(printf '%s' "$source" | jq -r '.name // ""')"
+            body="$(printf '%s' "$source" | jq -r '.body // ""')"
+            prerelease="$(printf '%s' "$source" | jq -r '.prerelease')"
+            printf '%s' "$body" > /tmp/upstream-release-notes.md
+
+            if [ -z "$existing" ]; then
               flags=()
               if [ "$prerelease" = "true" ]; then flags+=(--prerelease); fi
               gh release create "$tag" --repo "$TARGET" --title "$title" --notes-file /tmp/upstream-release-notes.md "${flags[@]}"
+            else
+              release_id="$(printf '%s' "$existing" | jq -r '.id')"
+              gh api --method PATCH "repos/$TARGET/releases/$release_id" \
+                -f name="$title" -F body=@/tmp/upstream-release-notes.md \
+                -F prerelease="$prerelease" >/dev/null
             fi
 
-            printf '%s' "$source" | jq -r '.assets[].name' | while IFS= read -r asset; do
+            # Compare each asset's SHA-256 digest; replace it if the source changed.
+            printf '%s' "$source" | jq -c '.assets[]?' |
+            while IFS= read -r asset; do
               [ -n "$asset" ] || continue
-              if gh release view "$tag" --repo "$TARGET" --json assets --jq '.assets[].name' | grep -Fxq "$asset"; then
-                echo "Already present: $asset"
-                continue
+              asset_name="$(printf '%s' "$asset" | jq -r '.name')"
+              source_digest="$(printf '%s' "$asset" | jq -r '.digest // empty')"
+              echo "Checking asset: $asset_name"
+
+              target_release="$(gh api "repos/$TARGET/releases/tags/$tag")"
+              target_asset="$(printf '%s' "$target_release" | jq -c --arg n "$asset_name" '.assets[]? | select(.name==$n)' | head -n 1 || true)"
+
+              if [ -n "$target_asset" ] && [ -n "$source_digest" ]; then
+                target_digest="$(printf '%s' "$target_asset" | jq -r '.digest // empty')"
+                if [ "$target_digest" = "$source_digest" ]; then
+                  echo "Unchanged: $asset_name"
+                  continue
+                fi
+              elif [ -n "$target_asset" ]; then
+                # Fallback for assets without digest metadata: compare byte sizes.
+                source_size="$(printf '%s' "$asset" | jq -r '.size')"
+                target_size="$(printf '%s' "$target_asset" | jq -r '.size')"
+                if [ "$source_size" = "$target_size" ]; then
+                  echo "Same size; digest unavailable, leaving existing asset: $asset_name"
+                  continue
+                fi
               fi
-              echo "Downloading $asset"
+
               rm -rf /tmp/upstream-assets/*
-              gh release download "$tag" --repo "$UPSTREAM" --pattern "$asset" --dir /tmp/upstream-assets
-              echo "Uploading $asset"
-              gh release upload "$tag" "/tmp/upstream-assets/$asset" --repo "$TARGET"
+              gh release download "$tag" --repo "$UPSTREAM" --pattern "$asset_name" --dir /tmp/upstream-assets
+
+              if [ -n "$target_asset" ]; then
+                target_asset_id="$(printf '%s' "$target_asset" | jq -r '.id')"
+                echo "Replacing changed asset: $asset_name"
+                gh api --method DELETE "repos/$TARGET/releases/assets/$target_asset_id"
+              else
+                echo "Adding new asset: $asset_name"
+              fi
+
+              gh release upload "$tag" "/tmp/upstream-assets/$asset_name" --repo "$TARGET"
             done
           done
