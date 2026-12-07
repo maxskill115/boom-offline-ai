@@ -4,7 +4,7 @@
 
 ### Phục dựng & Mở rộng Trải nghiệm Boom Online / Crazy Arcade BnB Đa Nền Tảng bằng AI
 
-[![Release](https://img.shields.io/badge/Tải_Game-GitHub_Releases-ff9800?style=for-the-badge&logo=github)](https://github.com/hoanghanhdevvn/boom-offline-ai/releases/latest)
+[![Release](https://img.shields.io/badge/Tải_Game-GitHub_Releases-ff9800?style=for-the-badge&logo=github)](https://github.com/maxskill115/boom-offline-ai/releases/latest)
 [![Platforms](https://img.shields.io/badge/Nền_tảng-Android_C++_%7C_Windows_%7C_R36S_%7C_HTML5-1e88e5?style=for-the-badge)](#tải-game--cài-đặt-nhanh)
 [![Maps](https://img.shields.io/badge/Bản_đồ_AI-992_Maps_15×13-43a047?style=for-the-badge)](#dự-án-dựng-bản-đồ--chế-độ-chơi-bằng-ai)
 [![Non-Commercial](https://img.shields.io/badge/Mục_đích-Vì_Cộng_Đồng_·_Phi_Thương_Mại-8e24aa?style=for-the-badge)](#bản-quyền-tài-nguyên--mục-đích-phi-thương-mại)
@@ -62,15 +62,15 @@
 
 ## 📦 Tải Game & Cài Đặt Nhanh
 
-Tải trực tiếp các bản đóng gói sẵn đầy đủ tài nguyên tại mục **[GitHub Releases](https://github.com/hoanghanhdevvn/boom-offline-ai/releases/latest)**:
+Tải trực tiếp các bản đóng gói sẵn đầy đủ tài nguyên tại mục **[GitHub Releases](https://github.com/maxskill115/boom-offline-ai/releases/latest)**:
 
 | Nền tảng | Tệp tải xuống (trong Releases) | Hướng dẫn cài đặt & sử dụng |
 | :--- | :--- | :--- |
-| 🤖 **Android (C++17 SDL2 Thuần)** *(Khuyên dùng)* | [`BoomOffline-Android-Native-C++.apk`](https://github.com/hoanghanhdevvn/boom-offline-ai/releases/latest) | Hỗ trợ Android 5.0+ (`arm64-v8a` & `armeabi-v7a`). Cài thẳng file `.apk`, không phụ thuộc WebView, siêu mượt, nhận trực tiếp tay cầm máy chơi game Android (*RG557, Retroid, Odin...*) & cảm ứng đa điểm bong bóng nước. |
-| 📱 **Android (WebView)** | [`BoomOffline-Android-WebView.apk`](https://github.com/hoanghanhdevvn/boom-offline-ai/releases/latest) | Hỗ trợ Android 7.0+. Bản chạy trên nhân WebView hệ thống (có thể cài song song cùng bản C++ thuần). |
-| 💻 **Windows PC (64-bit)** | [`BoomOffline-Windows-PC-x64.zip`](https://github.com/hoanghanhdevvn/boom-offline-ai/releases/latest) | Giải nén ra thư mục rồi chạy `boom_native.exe` là chơi ngay (đã kèm đủ `.dll` và `boom.pak`, không cần cài đặt). |
-| 🕹️ **ArkOS & Máy cầm tay Linux ARM64** *(R36S / RG351 / RG353 / RG35XX / RGB30 / TrimUI)* | [`BoomOffline-ArkOS-R36S-PortMaster.zip`](https://github.com/hoanghanhdevvn/boom-offline-ai/releases/latest) | Tương thích trực tiếp **ArkOS** (cả 1 thẻ & 2 thẻ TF2, **không bắt buộc cài PortMaster**), AmberELEC, Rocknix, MuOS, Knulli, CrossMix. Giải nén thẳng vào `EASYROMS/ports/` rồi mở mục **Ports → BoomOffline**. |
-| 🌐 **Trình duyệt Web / HTML5** *(PC · Mac · iPhone · iPad)* | [`BoomOffline-HTML5-Web.zip`](https://github.com/hoanghanhdevvn/boom-offline-ai/releases/latest) | Giải nén có ngay **2 cách chơi**: <br>1️⃣ Mở trực tiếp **`BoomOffline-HTML5.html`** (1 file duy nhất, nhấp đúp chạy ngay không cần mạng/Server). <br>2️⃣ Chạy **`BoomWebLAN.exe`** (Windows) hoặc `python3 server_web_lan.py` (Mac/Linux) để phát Web qua Wi-Fi cho **iPhone / iPad / Điện thoại** vào trình duyệt chơi ngay & kết nối **Mạng LAN xuyên thiết bị**! |
+| 🤖 **Android (C++17 SDL2 Thuần)** *(Khuyên dùng)* | [`BoomOffline-Android-Native-C++.apk`](https://github.com/maxskill115/boom-offline-ai/releases/latest) | Hỗ trợ Android 5.0+ (`arm64-v8a` & `armeabi-v7a`). Cài thẳng file `.apk`, không phụ thuộc WebView, siêu mượt, nhận trực tiếp tay cầm máy chơi game Android (*RG557, Retroid, Odin...*) & cảm ứng đa điểm bong bóng nước. |
+| 📱 **Android (WebView)** | [`BoomOffline-Android-WebView.apk`](https://github.com/maxskill115/boom-offline-ai/releases/latest) | Hỗ trợ Android 7.0+. Bản chạy trên nhân WebView hệ thống (có thể cài song song cùng bản C++ thuần). |
+| 💻 **Windows PC (64-bit)** | [`BoomOffline-Windows-PC-x64.zip`](https://github.com/maxskill115/boom-offline-ai/releases/latest) | Giải nén ra thư mục rồi chạy `boom_native.exe` là chơi ngay (đã kèm đủ `.dll` và `boom.pak`, không cần cài đặt). |
+| 🕹️ **ArkOS & Máy cầm tay Linux ARM64** *(R36S / RG351 / RG353 / RG35XX / RGB30 / TrimUI)* | [`BoomOffline-ArkOS-R36S-PortMaster.zip`](https://github.com/maxskill115/boom-offline-ai/releases/latest) | Tương thích trực tiếp **ArkOS** (cả 1 thẻ & 2 thẻ TF2, **không bắt buộc cài PortMaster**), AmberELEC, Rocknix, MuOS, Knulli, CrossMix. Giải nén thẳng vào `EASYROMS/ports/` rồi mở mục **Ports → BoomOffline**. |
+| 🌐 **Trình duyệt Web / HTML5** *(PC · Mac · iPhone · iPad)* | [`BoomOffline-HTML5-Web.zip`](https://github.com/maxskill115/boom-offline-ai/releases/latest) | Giải nén có ngay **2 cách chơi**: <br>1️⃣ Mở trực tiếp **`BoomOffline-HTML5.html`** (1 file duy nhất, nhấp đúp chạy ngay không cần mạng/Server). <br>2️⃣ Chạy **`BoomWebLAN.exe`** (Windows) hoặc `python3 server_web_lan.py` (Mac/Linux) để phát Web qua Wi-Fi cho **iPhone / iPad / Điện thoại** vào trình duyệt chơi ngay & kết nối **Mạng LAN xuyên thiết bị**! |
 
 ---
 
