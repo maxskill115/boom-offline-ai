@@ -1,0 +1,65 @@
+name: Sync upstream releases
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-releases
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy releases and binary assets from upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM: hoanghanhdevvn/boom-offline-ai
+          TARGET: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/upstream-assets
+
+          gh api --paginate "repos/$UPSTREAM/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name' | while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            echo "Syncing release: $tag"
+
+            if ! gh api "repos/$TARGET/git/ref/tags/$tag" >/dev/null 2>&1; then
+              # Resolve tag to commit. The fork shares the original Git history.
+              sha="$(gh api "repos/$UPSTREAM/git/ref/tags/$tag" --jq '.object.sha')"
+              type="$(gh api "repos/$UPSTREAM/git/ref/tags/$tag" --jq '.object.type')"
+              if [ "$type" = "tag" ]; then
+                sha="$(gh api "repos/$UPSTREAM/git/tags/$sha" --jq '.object.sha')"
+              fi
+              gh api --method POST "repos/$TARGET/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" >/dev/null
+            fi
+
+            source="$(gh api "repos/$UPSTREAM/releases/tags/$tag")"
+            if ! gh release view "$tag" --repo "$TARGET" >/dev/null 2>&1; then
+              printf '%s' "$source" | jq -r '.body // ""' > /tmp/upstream-release-notes.md
+              title="$(printf '%s' "$source" | jq -r '.name // ""')"
+              prerelease="$(printf '%s' "$source" | jq -r '.prerelease')"
+              flags=()
+              if [ "$prerelease" = "true" ]; then flags+=(--prerelease); fi
+              gh release create "$tag" --repo "$TARGET" --title "$title" --notes-file /tmp/upstream-release-notes.md "${flags[@]}"
+            fi
+
+            printf '%s' "$source" | jq -r '.assets[].name' | while IFS= read -r asset; do
+              [ -n "$asset" ] || continue
+              if gh release view "$tag" --repo "$TARGET" --json assets --jq '.assets[].name' | grep -Fxq "$asset"; then
+                echo "Already present: $asset"
+                continue
+              fi
+              echo "Downloading $asset"
+              rm -rf /tmp/upstream-assets/*
+              gh release download "$tag" --repo "$UPSTREAM" --pattern "$asset" --dir /tmp/upstream-assets
+              echo "Uploading $asset"
+              gh release upload "$tag" "/tmp/upstream-assets/$asset" --repo "$TARGET"
+            done
+          done
