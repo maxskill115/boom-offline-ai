@@ -57,12 +57,21 @@ jobs:
               gh release create "$tag" --repo "$TARGET" --title "$title" --notes-file /tmp/upstream-release-notes.md "${flags[@]}"
             else
               release_id="$(printf '%s' "$existing" | jq -r '.id')"
-              gh api --method PATCH "repos/$TARGET/releases/$release_id" \
-                -f name="$title" -F body=@/tmp/upstream-release-notes.md \
-                -F prerelease="$prerelease" >/dev/null
+              old_title="$(printf '%s' "$existing" | jq -r '.name // ""')"
+              old_body="$(printf '%s' "$existing" | jq -r '.body // ""')"
+              old_prerelease="$(printf '%s' "$existing" | jq -r '.prerelease')"
+              if [ "$old_title" != "$title" ] || [ "$old_body" != "$body" ] || [ "$old_prerelease" != "$prerelease" ]; then
+                echo "Release metadata changed; updating $tag"
+                gh api --method PATCH "repos/$TARGET/releases/$release_id" \
+                  -f name="$title" -F body=@/tmp/upstream-release-notes.md \
+                  -F prerelease="$prerelease" >/dev/null
+              else
+                echo "Release metadata unchanged: $tag"
+              fi
             fi
 
-            # Compare each asset's SHA-256 digest; replace it if the source changed.
+            # Add new assets or replace same-name assets only when their content changed.
+            # Deliberately do NOT delete target releases, tags, or assets that disappear upstream.
             printf '%s' "$source" | jq -c '.assets[]?' |
             while IFS= read -r asset; do
               [ -n "$asset" ] || continue
